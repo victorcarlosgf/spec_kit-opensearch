@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  # MySQL database for orders
+  orders-db:
+    build: ./src/orders-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: orders
+      MYSQL_USER: orders_user
+      MYSQL_PASSWORD: orders_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - orders_data:/var/lib/mysql
+      - ./src/orders-db/init:/docker-entrypoint-initdb.d
+    command: --default-authentication-plugin=mysql_native_password --binlog-format=ROW --log-bin=/var/lib/mysql/mysql-bin.log --server-id=1
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # OpenSearch for order indexing
+  opensearch:
+    image: opensearchproject/opensearch:2.11.0
+    environment:
+      - discovery.type=single-node
+      - bootstrap.memory_lock=true
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
+      - "plugins.security.disabled=true"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+    ports:
+      - "9200:9200"
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9200/_cluster/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Orders sync service
+  orders-sync:
+    build: ./src/orders-sync
+    environment:
+      MYSQL_HOST: orders-db
+      MYSQL_USER: orders_user
+      MYSQL_PASSWORD: orders_pass
+      MYSQL_DATABASE: orders
+      OPENSEARCH_HOST: opensearch
+      OPENSEARCH_PORT: 9200
+    depends_on:
+      orders-db:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Orders REST API
+  orders-api:
+    build: ./src/orders-api
+    environment:
+      OPENSEARCH_HOST: opensearch
+      OPENSEARCH_PORT: 9200
+    ports:
+      - "8000:8000"
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Data generator for testing
+  data-generator:
+    build: ./src/orders-db/generator
+    environment:
+      MYSQL_HOST: orders-db
+      MYSQL_USER: orders_user
+      MYSQL_PASSWORD: orders_pass
+      MYSQL_DATABASE: orders
+    depends_on:
+      orders-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  orders_data:
+  opensearch_data:

@@ -1,50 +1,57 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+
+Version change: template → 1.0.0
+Modified principles: (new) Clean Code, Hexagonal Architecture, Explicit Boundaries, Test-First Contracts, Small PRs & Clear Naming
+Added sections: Additional Constraints, Development Workflow
+Templates requiring updates: /Users/victorfreitas/Projects/opensearch/.specify/templates/plan-template.md ✅ updated
+Other templates scanned: /Users/victorfreitas/Projects/opensearch/.specify/templates/spec-template.md ⚠ pending (no required edits)
+Files flagged for manual follow-up: none
+Deferred placeholders: none
+-->
+
+# OpenSearch Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Hexagonal Architecture (Ports & Adapters)
+All business logic MUST live in the inward-facing domain layer. Application services orchestrate use-cases and depend only on domain interfaces (ports). Adapters (outbound/inbound) implement those interfaces and are the only layer that references frameworks, databases, or I/O. Any direct infra/framework imports into domain code MUST be removed or replaced with an interface.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Rationale: Keeps the domain portable, testable, and independent from delivery mechanisms. This is the primary structural rule for the repository.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Single Responsibility & Simplicity
+Modules, classes, and functions MUST do one thing and do it well. Prefer small, cohesive packages over large utility-heavy modules. If a component grows beyond one responsibility, split it into a pure domain part and an adapter.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+Rationale: Easier reasoning, review, and refactoring. Simplicity reduces cognitive load and lowers the cost of change.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### III. Explicit Boundaries & Dependency Inversion
+Define explicit interfaces at layer boundaries. Dependencies MUST point inward: higher-level modules (domain/application) declare interfaces; lower-level modules (adapters/infrastructure) implement them. Use dependency injection at composition roots; avoid service locators or global singletons.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Rationale: Makes substitution, testing, and incremental replacement straightforward. It enforces hexagonal separation in code.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### IV. Test-First & Contract Testing (NON-NEGOTIABLE)
+Write unit tests for domain logic first. For integrations between adapters and external systems, write contract tests that validate adapter behavior against the expected contract. CI MUST run unit, contract, and critical integration tests on every PR.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Rationale: Tests document intent, prevent regressions, and ensure adapter contracts remain stable across teams.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. Readable Code, Small PRs & Clear Naming
+Prioritize readability over cleverness. Names MUST be descriptive and consistent across the codebase. Pull requests SHOULD be small (preferably scoped to a single responsibility or user story) and include a short explanation mapping code changes to the affected principle(s).
+
+Rationale: Small PRs speed review and reduce risk. Clear naming shortens onboarding time and improves long-term maintainability.
+
+## Additional Constraints
+- Language-agnostic principles: The constitution is implementation-agnostic; follow these rules whether the code is Python, Go, Rust, Java, etc.
+- Minimal, well-documented external dependencies. Prefer standard libraries and small, actively maintained packages.
+- Deterministic builds and reproducible test environments are REQUIRED where practical (lockfiles, pinned toolchain versions).
+
+## Development Workflow
+- Build and test commands: Repository-level scripts and CI will be added to `scripts/` and documented in `README.md`. If a language/toolchain is present, add build/test commands to `README.md` and the `/speckit.plan` outputs.
+- Debugging: Debug sessions MUST focus on the adapter boundaries — validate domain logic with unit tests and reproduce integration issues with local contract tests.
+- PR requirements: Each PR MUST include: description of intent, tests (or a linked task to add tests), changelog entry if public behavior changes, and a short note describing which constitution principles are impacted.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+- Amendments: Changes to this constitution MUST be proposed in a PR against `.specify/memory/constitution.md` and include a migration plan for any breaking governance changes.
+- Versioning: Semantic versioning for the constitution itself. MAJOR for incompatible governance changes; MINOR for adding new principles; PATCH for wording/clarifications.
+- Compliance: Every feature plan (`/specify/templates/plan-template.md`) MUST include a Constitution Check section that lists required gates. Reviewers are expected to verify gates during PR review.
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
-
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2025-11-08 | **Last Amended**: 2025-11-08

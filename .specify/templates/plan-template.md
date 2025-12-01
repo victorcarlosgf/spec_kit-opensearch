@@ -31,7 +31,15 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+Required gates (derived from `.specify/memory/constitution.md`):
+
+- Hexagonal layering validated: plan must identify domain, application, and adapter boundaries and show which packages/files belong to each layer.
+- Dependency inversion confirmed: any external framework or infra use in domain layer MUST be expressed as an interface/port in the plan.
+- Test strategy defined: unit tests for domain logic and contract tests for each adapter MUST be listed with their intended targets (e.g., DB adapter, HTTP client).
+- Minimal external dependencies: list any non-standard runtime dependencies and justification.
+- Migration/risk notes for breaking changes: if the plan changes public contracts, include a migration section.
+
+Failure to include these items is a blocker for Phase 0 research.
 
 ## Project Structure
 
